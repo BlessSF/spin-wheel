@@ -27,6 +27,9 @@ button:disabled { opacity: 0.5; cursor: default; }
 table { margin: 12px auto; border-collapse: collapse; font-size: 14px; }
 td, th { padding: 4px 14px; border-bottom: 1px solid #ddd; }
 
+.odds { margin-top: 12px; font-size: 14px; color: #666; }
+.odds summary { cursor: pointer; }
+
 .settings { max-width: 720px; margin: 0 auto; text-align: left; }
 .settings h2 { text-align: center; }
 .hint { font-size: 14px; color: #666; margin: 0 0 16px; }

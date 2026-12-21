@@ -110,6 +110,8 @@ export default function App() {
             </p>
           )}
 
+          <details className="odds">
+            <summary>View odds</summary>
           <table>
             <thead>
               <tr>
@@ -128,6 +130,7 @@ export default function App() {
               ))}
             </tbody>
           </table>
+          </details>
         </>
       )}
     </main>

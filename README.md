@@ -1,6 +1,6 @@
 # Spin the Wheel (React + Vite)
 
-Prizes: 6 slices of ₱20, 4 of ₱10, 2 of ₱100, 1 of ₱1000.
+A prize wheel with money pictures on the slices and a Settings page.
 
 ## Run
 
@@ -13,15 +13,20 @@ Then open the URL shown (usually http://localhost:5173).
 
     npm run build
 
-## Odds
+## Settings page
 
-The result is picked by `WEIGHTS` in `src/config.js` (percent per prize, must
-total 100), not by how many slices a prize has. Current odds: ₱10 39.99992%,
-₱20 59.99988%, ₱100 0.0001%, ₱1000 0.0001%. The page shows these odds in a table.
-If you use this for real money, tell players the real odds and check local
-gambling rules.
+Open the Settings tab to change, per prize:
 
-## Change prizes
+- Amount in pesos
+- Chance in percent: the real chance of winning. All chances must add up to 100%.
+- Slices: how many slices the prize gets on the wheel. This only changes how the wheel looks.
+- Color
+- Picture: upload your own image of the money. Without one, a drawn bill is used.
 
-Edit `src/config.js`. `PRIZES` is the slice count per prize and `ORDER` is the
-layout around the wheel. The two must match or the app throws an error.
+Settings are saved in the browser (localStorage), so they stay after a refresh on the same
+browser. Saving resets the spin history. The wheel page always shows the real chances.
+If you use this for real money, tell players the real odds and check local gambling rules.
+
+## Defaults
+
+Edit `src/defaults.js` to change the starting prizes.

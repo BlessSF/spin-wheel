@@ -1,5 +1,5 @@
 // Turns the settings form (all strings) into real numbers and lists any problems.
-export function validate(draft) {
+export function validate(draft, opts) {
   const errors = [];
   const prizes = draft.map((d) => ({
     ...d,
@@ -22,8 +22,11 @@ export function validate(draft) {
 
   if (prizes.length < 2) errors.push('Add at least two prizes');
   if (totalSlices > 40) errors.push('Use 40 slices or fewer in total');
-  if (Math.abs(total - 100) > 1e-6)
-    errors.push(`Chances add up to ${Number(total.toFixed(6))}%, they must add up to 100%`);
+  if (opts.mode === 'custom' && !(total > 0)) errors.push('At least one prize needs a chance above 0');
 
-  return { errors, prizes, total, totalSlices };
+  const duration = Number(opts.duration);
+  if (String(opts.duration).trim() === '' || !(duration >= 2 && duration <= 20))
+    errors.push('Spin time must be between 2 and 20 seconds');
+
+  return { errors, prizes, total, totalSlices, duration };
 }

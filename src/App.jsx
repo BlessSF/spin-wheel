@@ -1,17 +1,20 @@
 import { useMemo, useRef, useState } from 'react';
 import Wheel from './Wheel.jsx';
 import Settings from './Settings.jsx';
-import { loadPrizes, savePrizes } from './defaults.js';
+import { loadSettings, saveSettings } from './defaults.js';
 import { buildSlices } from './layout.js';
+import { effectiveChances } from './odds.js';
 import { randInt, pickWeighted } from './random.js';
 
-const DURATION = 5000;
 const TWO_PI = 2 * Math.PI;
-const pct = (w) => w.toLocaleString('en', { maximumFractionDigits: 6 });
+// Higher number = the wheel stays fast longer, then crawls at the end
+const SLOWDOWN = { gentle: 2, normal: 4, dramatic: 7 };
 
 export default function App() {
+  const [initial] = useState(loadSettings);
   const [page, setPage] = useState('wheel');
-  const [prizes, setPrizes] = useState(loadPrizes);
+  const [prizes, setPrizes] = useState(initial.prizes);
+  const [options, setOptions] = useState(initial.options);
   const [rotation, setRotation] = useState(0);
   const [spinning, setSpinning] = useState(false);
   const [result, setResult] = useState(null);
@@ -21,6 +24,7 @@ export default function App() {
   const rotRef = useRef(0);
 
   const slices = useMemo(() => buildSlices(prizes), [prizes]);
+  const chances = useMemo(() => effectiveChances(prizes, options.mode), [prizes, options.mode]);
   const n = slices.length;
   const arc = TWO_PI / n;
 
@@ -30,20 +34,22 @@ export default function App() {
     setResult(null);
 
     // 1) choose the prize by its real chance, 2) land on one of its slices
-    const won = prizes[pickWeighted(prizes)];
+    const won = prizes[pickWeighted(chances.map((weight) => ({ weight })))];
     const idx = slices.map((p, i) => (p.id === won.id ? i : -1)).filter((i) => i >= 0);
     const pick = idx[randInt(idx.length)];
 
     const offset = (0.15 + Math.random() * 0.7) * arc; // land inside the slice
     const target = -(pick * arc + offset);
-    const turns = 5 + randInt(3);
+    const turns = Math.max(3, Math.round(options.duration * 1.2)) + randInt(3);
     const start = rotRef.current;
     const delta = ((((target - start) % TWO_PI) - TWO_PI) % TWO_PI) - turns * TWO_PI;
+    const duration = options.duration * 1000;
+    const exp = SLOWDOWN[options.slowdown] || 4;
     const t0 = performance.now();
 
     const frame = (now) => {
-      const p = Math.min(1, (now - t0) / DURATION);
-      const eased = 1 - Math.pow(1 - p, 4);
+      const p = Math.min(1, (now - t0) / duration);
+      const eased = 1 - Math.pow(1 - p, exp);
       rotRef.current = start + delta * eased;
       setRotation(rotRef.current);
       if (p < 1) {
@@ -59,9 +65,10 @@ export default function App() {
     requestAnimationFrame(frame);
   }
 
-  function saveSettings(next) {
-    if (!savePrizes(next)) return false;
-    setPrizes(next);
+  function save(nextPrizes, nextOptions) {
+    if (!saveSettings(nextPrizes, nextOptions)) return false;
+    setPrizes(nextPrizes);
+    setOptions(nextOptions);
     rotRef.current = 0;
     setRotation(0);
     setResult(null);
@@ -72,7 +79,7 @@ export default function App() {
     return true;
   }
 
-  const sorted = [...prizes].sort((a, b) => a.amount - b.amount);
+  const order = prizes.map((p, i) => i).sort((a, b) => prizes[a].amount - prizes[b].amount);
 
   return (
     <main>
@@ -90,7 +97,7 @@ export default function App() {
       </nav>
 
       {page === 'settings' ? (
-        <Settings prizes={prizes} onSave={saveSettings} onBack={() => setPage('wheel')} />
+        <Settings prizes={prizes} options={options} onSave={save} onBack={() => setPage('wheel')} />
       ) : (
         <>
           <h1>Spin the Wheel</h1>
@@ -103,34 +110,12 @@ export default function App() {
           {spins > 0 && (
             <p className="history">
               Spins: {spins} | Total won: ₱{total} |{' '}
-              {sorted
-                .filter((p) => tally[p.id])
-                .map((p) => `₱${p.amount} x${tally[p.id]}`)
+              {order
+                .filter((i) => tally[prizes[i].id])
+                .map((i) => `₱${prizes[i].amount} x${tally[prizes[i].id]}`)
                 .join(', ')}
             </p>
           )}
-
-          <details className="odds">
-            <summary>View odds</summary>
-          <table>
-            <thead>
-              <tr>
-                <th>Prize</th>
-                <th>Slices</th>
-                <th>Chance</th>
-              </tr>
-            </thead>
-            <tbody>
-              {sorted.map((p) => (
-                <tr key={p.id}>
-                  <td>₱{p.amount}</td>
-                  <td>{p.slices}</td>
-                  <td>{pct(p.weight)}%</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          </details>
         </>
       )}
     </main>

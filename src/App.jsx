@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Wheel from './Wheel.jsx';
 import Settings from './Settings.jsx';
 import Confetti from './Confetti.jsx';
@@ -26,6 +26,7 @@ export default function App() {
   const [spins, setSpins] = useState(0);
   const [total, setTotal] = useState(0);
   const [sound, setSound] = useState(true);
+  const [full, setFull] = useState(false);
   const [burst, setBurst] = useState(0);
   const [burstCount, setBurstCount] = useState(100);
   const rotRef = useRef(0);
@@ -36,6 +37,28 @@ export default function App() {
   const chances = useMemo(() => effectiveChances(prizes, options.mode), [prizes, options.mode]);
   const n = slices.length;
   const arc = TWO_PI / n;
+
+  // leaving browser full screen (Esc key) also leaves full screen mode here
+  useEffect(() => {
+    const onChange = () => {
+      if (!document.fullscreenElement) setFull(false);
+    };
+    document.addEventListener('fullscreenchange', onChange);
+    return () => document.removeEventListener('fullscreenchange', onChange);
+  }, []);
+
+  // Full screen: uses the browser's full screen when it can (PC, Android, iPad).
+  // Where it can't (iPhone), the page still hides everything except the wheel.
+  function toggleFull() {
+    if (!full) {
+      setFull(true);
+      const el = document.documentElement;
+      if (el.requestFullscreen) el.requestFullscreen().catch(() => {});
+    } else {
+      setFull(false);
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    }
+  }
 
   function spin() {
     if (spinning) return;
@@ -111,7 +134,7 @@ export default function App() {
   const resultImg = resultPrize ? imageFor(resultPrize) : null;
 
   return (
-    <main>
+    <main className={full && page === 'wheel' ? 'immersive' : ''}>
       <Confetti burst={burst} count={burstCount} />
       <nav>
         <button className={page === 'wheel' ? '' : 'ghost'} onClick={() => setPage('wheel')}>
@@ -129,38 +152,51 @@ export default function App() {
       {page === 'settings' ? (
         <Settings prizes={prizes} options={options} onSave={save} onBack={() => setPage('wheel')} />
       ) : (
-        <>
-          <h1>Spin the Wheel</h1>
+        <div className="wheel-page">
+          <h1 className="title">Spin the Wheel</h1>
           <Wheel slices={slices} rotation={rotation} spinning={spinning} winIndex={winIndex} />
 
-          <div className="controls">
-            <button className="spin" onClick={spin} disabled={spinning}>
-              {spinning ? 'Spinning…' : 'SPIN'}
-            </button>
-            <button className="ghost small" onClick={() => setSound((s) => !s)}>
-              Sound: {sound ? 'on' : 'off'}
-            </button>
-          </div>
+          <div className="panel">
+            <div className="controls">
+              <button className="spin" onClick={spin} disabled={spinning}>
+                {spinning ? 'Spinning…' : 'SPIN'}
+              </button>
+              <button className="ghost small" onClick={() => setSound((s) => !s)}>
+                Sound: {sound ? 'on' : 'off'}
+              </button>
+              {!full && (
+                <button className="ghost small" onClick={toggleFull}>
+                  Full screen
+                </button>
+              )}
+            </div>
 
-          <div className="result-slot">
-            {resultPrize && (
-              <div className="result-card">
-                {resultImg && <img src={resultImg} alt="" />}
-                <div className="won">You won ₱{resultPrize.amount}!</div>
-              </div>
+            <div className="result-slot">
+              {resultPrize && (
+                <div className="result-card">
+                  {resultImg && <img src={resultImg} alt="" />}
+                  <div className="won">You won ₱{resultPrize.amount}!</div>
+                </div>
+              )}
+            </div>
+
+            {spins > 0 && (
+              <p className="history">
+                Spins: {spins} | Total won: ₱{total} |{' '}
+                {order
+                  .filter((i) => tally[prizes[i].id])
+                  .map((i) => `₱${prizes[i].amount} x${tally[prizes[i].id]}`)
+                  .join(', ')}
+              </p>
             )}
           </div>
+        </div>
+      )}
 
-          {spins > 0 && (
-            <p className="history">
-              Spins: {spins} | Total won: ₱{total} |{' '}
-              {order
-                .filter((i) => tally[prizes[i].id])
-                .map((i) => `₱${prizes[i].amount} x${tally[prizes[i].id]}`)
-                .join(', ')}
-            </p>
-          )}
-        </>
+      {full && page === 'wheel' && (
+        <button className="ghost small fs-exit" onClick={toggleFull}>
+          Exit full screen
+        </button>
       )}
     </main>
   );

@@ -182,38 +182,53 @@ export default function Settings({ prizes, options, onSave, onBack }) {
                 </label>
               )}
             </span>
-            <input
-              type="number"
-              min="0"
-              step="any"
-              value={p.amount}
-              onChange={(e) => update(i, { amount: e.target.value })}
-              aria-label={`Prize ${i + 1} amount`}
-            />
-            <input
-              type="number"
-              min="0"
-              step="any"
-              value={p.weight}
-              disabled={equal}
-              onChange={(e) => update(i, { weight: e.target.value })}
-              aria-label={`Prize ${i + 1} chance number`}
-            />
-            <span className="realpct">{fmtPct(real[i])}</span>
-            <input
-              type="number"
-              min="1"
-              step="1"
-              value={p.slices}
-              onChange={(e) => update(i, { slices: e.target.value })}
-              aria-label={`Prize ${i + 1} slices`}
-            />
-            <input
-              type="color"
-              value={p.color}
-              onChange={(e) => update(i, { color: e.target.value })}
-              aria-label={`Prize ${i + 1} color`}
-            />
+            <label className="f">
+              <small>Amount (₱)</small>
+              <input
+                type="number"
+                min="0"
+                step="any"
+                value={p.amount}
+                onChange={(e) => update(i, { amount: e.target.value })}
+                aria-label={`Prize ${i + 1} amount`}
+              />
+            </label>
+            <label className="f">
+              <small>Chance number</small>
+              <input
+                type="number"
+                min="0"
+                step="any"
+                value={p.weight}
+                disabled={equal}
+                onChange={(e) => update(i, { weight: e.target.value })}
+                aria-label={`Prize ${i + 1} chance number`}
+              />
+            </label>
+            <span className="f">
+              <small>Real chance</small>
+              <span className="realpct">{fmtPct(real[i])}</span>
+            </span>
+            <label className="f">
+              <small>Slices</small>
+              <input
+                type="number"
+                min="1"
+                step="1"
+                value={p.slices}
+                onChange={(e) => update(i, { slices: e.target.value })}
+                aria-label={`Prize ${i + 1} slices`}
+              />
+            </label>
+            <label className="f">
+              <small>Color</small>
+              <input
+                type="color"
+                value={p.color}
+                onChange={(e) => update(i, { color: e.target.value })}
+                aria-label={`Prize ${i + 1} color`}
+              />
+            </label>
             <button className="ghost" onClick={() => remove(i)} aria-label={`Delete prize ${i + 1}`}>
               Delete
             </button>

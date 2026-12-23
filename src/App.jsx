@@ -1,10 +1,13 @@
 import { useMemo, useRef, useState } from 'react';
 import Wheel from './Wheel.jsx';
 import Settings from './Settings.jsx';
+import Confetti from './Confetti.jsx';
 import { loadSettings, saveSettings } from './defaults.js';
 import { buildSlices } from './layout.js';
 import { effectiveChances } from './odds.js';
+import { imageFor } from './moneyImages.js';
 import { randInt, pickWeighted } from './random.js';
+import { unlockSound, tickSound, winSound } from './sound.js';
 
 const TWO_PI = 2 * Math.PI;
 // Higher number = the wheel stays fast longer, then crawls at the end
@@ -17,11 +20,17 @@ export default function App() {
   const [options, setOptions] = useState(initial.options);
   const [rotation, setRotation] = useState(0);
   const [spinning, setSpinning] = useState(false);
-  const [result, setResult] = useState(null);
+  const [winIndex, setWinIndex] = useState(null);
+  const [resultPrize, setResultPrize] = useState(null);
   const [tally, setTally] = useState({});
   const [spins, setSpins] = useState(0);
   const [total, setTotal] = useState(0);
+  const [sound, setSound] = useState(true);
+  const [burst, setBurst] = useState(0);
+  const [burstCount, setBurstCount] = useState(100);
   const rotRef = useRef(0);
+  const soundRef = useRef(true);
+  soundRef.current = sound;
 
   const slices = useMemo(() => buildSlices(prizes), [prizes]);
   const chances = useMemo(() => effectiveChances(prizes, options.mode), [prizes, options.mode]);
@@ -30,8 +39,10 @@ export default function App() {
 
   function spin() {
     if (spinning) return;
+    unlockSound();
     setSpinning(true);
-    setResult(null);
+    setResultPrize(null);
+    setWinIndex(null);
 
     // 1) choose the prize by its real chance, 2) land on one of its slices
     const won = prizes[pickWeighted(chances.map((weight) => ({ weight })))];
@@ -46,20 +57,36 @@ export default function App() {
     const duration = options.duration * 1000;
     const exp = SLOWDOWN[options.slowdown] || 4;
     const t0 = performance.now();
+    let lastIdx = Math.floor(-start / arc);
+    let lastTick = 0;
 
     const frame = (now) => {
       const p = Math.min(1, (now - t0) / duration);
       const eased = 1 - Math.pow(1 - p, exp);
       rotRef.current = start + delta * eased;
       setRotation(rotRef.current);
+
+      const idxNow = Math.floor(-rotRef.current / arc);
+      if (idxNow !== lastIdx) {
+        lastIdx = idxNow;
+        if (soundRef.current && now - lastTick > 35) {
+          tickSound();
+          lastTick = now;
+        }
+      }
+
       if (p < 1) {
         requestAnimationFrame(frame);
       } else {
-        setResult(won.amount);
+        setSpinning(false);
+        setWinIndex(pick);
+        setResultPrize(won);
         setTally((t) => ({ ...t, [won.id]: (t[won.id] || 0) + 1 }));
         setSpins((s) => s + 1);
         setTotal((x) => x + won.amount);
-        setSpinning(false);
+        setBurstCount(won.amount >= 1000 ? 420 : won.amount >= 100 ? 240 : 90);
+        setBurst((b) => b + 1);
+        if (soundRef.current) winSound(won.amount >= 100);
       }
     };
     requestAnimationFrame(frame);
@@ -71,7 +98,8 @@ export default function App() {
     setOptions(nextOptions);
     rotRef.current = 0;
     setRotation(0);
-    setResult(null);
+    setResultPrize(null);
+    setWinIndex(null);
     setTally({});
     setSpins(0);
     setTotal(0);
@@ -80,9 +108,11 @@ export default function App() {
   }
 
   const order = prizes.map((p, i) => i).sort((a, b) => prizes[a].amount - prizes[b].amount);
+  const resultImg = resultPrize ? imageFor(resultPrize) : null;
 
   return (
     <main>
+      <Confetti burst={burst} count={burstCount} />
       <nav>
         <button className={page === 'wheel' ? '' : 'ghost'} onClick={() => setPage('wheel')}>
           Wheel
@@ -101,11 +131,25 @@ export default function App() {
       ) : (
         <>
           <h1>Spin the Wheel</h1>
-          <Wheel slices={slices} rotation={rotation} />
-          <button onClick={spin} disabled={spinning}>
-            {spinning ? 'Spinning…' : 'SPIN'}
-          </button>
-          <div className="result">{result !== null && `You won ₱${result}!`}</div>
+          <Wheel slices={slices} rotation={rotation} spinning={spinning} winIndex={winIndex} />
+
+          <div className="controls">
+            <button className="spin" onClick={spin} disabled={spinning}>
+              {spinning ? 'Spinning…' : 'SPIN'}
+            </button>
+            <button className="ghost small" onClick={() => setSound((s) => !s)}>
+              Sound: {sound ? 'on' : 'off'}
+            </button>
+          </div>
+
+          <div className="result-slot">
+            {resultPrize && (
+              <div className="result-card">
+                {resultImg && <img src={resultImg} alt="" />}
+                <div className="won">You won ₱{resultPrize.amount}!</div>
+              </div>
+            )}
+          </div>
 
           {spins > 0 && (
             <p className="history">

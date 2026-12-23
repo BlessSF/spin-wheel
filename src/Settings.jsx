@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { DEFAULT_PRIZES, DEFAULT_OPTIONS } from './defaults.js';
 import { validate } from './validate.js';
 import { effectiveChances, fmtPct } from './odds.js';
+import { MONEY_IMAGES } from './moneyImages.js';
 
 const PALETTE = ['#8fb8de', '#7fc8a9', '#f2b05e', '#e0605e', '#c3a6e8', '#f0a0c0', '#9ad0d6', '#d6c77a'];
 
@@ -159,13 +160,13 @@ export default function Settings({ prizes, options, onSave, onBack }) {
         {draft.map((p, i) => (
           <div className="row" key={p.id}>
             <span className="pic">
+              {(p.image || MONEY_IMAGES[Number(p.amount)]) && (
+                <img src={p.image || MONEY_IMAGES[Number(p.amount)]} alt="" />
+              )}
               {p.image ? (
-                <>
-                  <img src={p.image} alt="" />
-                  <button className="link" onClick={() => update(i, { image: null })}>
-                    Remove
-                  </button>
-                </>
+                <button className="link" onClick={() => update(i, { image: null })}>
+                  Use default
+                </button>
               ) : (
                 <label className="link">
                   Upload
